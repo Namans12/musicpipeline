@@ -9,18 +9,18 @@ Follow these steps when moving the project to a new machine or directory.
 Exclude generated folders like `node_modules`, `dist`, and `.git`.
 
 ```powershell
-robocopy "C:\Users\naman\Desktop\Music Pipeline\to-do" "D:\musicpipeline" /E /XD node_modules dist .git
+robocopy "C:\Path\to\your\location" "D:\new\location" /E /XD node_modules dist .git
 ```
 
 ```bash
-robocopy "C:\Users\naman\Desktop\Music Pipeline\to-do" "D:\new-location" ^
+robocopy "C:\Path\to\your\location" "D:\new\location" ^
   /E /XD node_modules dist .git
 ```
 
 ## 2. Navigate to the New Location
 
 ```powershell
-cd "D:\new-location"
+cd "D:\new\location"
 ```
 
 ## 3. Install Dependencies
@@ -31,7 +31,7 @@ Installs all required packages (including native modules for this system).
 npm install
 ```
 
-## 4. Rebuild Native Modules (Electron Compatibility)
+## 4. Optional - Rebuild Native Modules (Electron Compatibility)
 
 Ensures native modules match the local Electron version.
 
