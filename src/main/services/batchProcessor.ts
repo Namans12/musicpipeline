@@ -754,15 +754,18 @@ export class BatchProcessor {
         if (artResult) albumArt = artResult;
       }
 
-      // 4b: Deezer (artist + album)
-      if (!albumArt && metadata.artist && metadata.album) {
+      // 4b: Deezer (artist + title, with album as primary hint when available)
+      if (!albumArt && metadata.artist && metadata.title) {
         this.logger?.info(
-          `Fetching album art via Deezer: "${metadata.artist}" – "${metadata.album}"`,
+          `Fetching album art via Deezer: "${metadata.artist}" – "${metadata.title}"${
+            metadata.album ? ` (album: "${metadata.album}")` : ''
+          }`,
           { filePath, step: 'fetching_album_art' },
         );
         const artResult = await fetchAlbumArtFromDeezer(
           metadata.artist,
-          metadata.album,
+          metadata.title,
+          metadata.album ?? null,
           this.deezerArtLimiter,
         );
         if (artResult) albumArt = artResult;

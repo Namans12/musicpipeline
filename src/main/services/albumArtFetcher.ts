@@ -259,42 +259,86 @@ interface DeezerAlbumSearchResponse {
   error?: { message: string; type: string; code: number };
 }
 
+/** Shape of an album object embedded in a Deezer track search result */
+interface DeezerTrackAlbum {
+  cover_xl?: string;
+  cover_big?: string;
+  cover?: string;
+}
+
+/** Shape of a single track entry returned by `GET /search` */
+interface DeezerTrack {
+  album?: DeezerTrackAlbum;
+}
+
+/** Shape of the Deezer track search response */
+interface DeezerTrackSearchResponse {
+  data?: DeezerTrack[];
+}
+
+/** Extract the best cover URL from a Deezer album object */
+function bestDeezerCover(album: DeezerAlbum | DeezerTrackAlbum): string | null {
+  return album.cover_xl ?? album.cover_big ?? album.cover ?? null;
+}
+
 /**
- * Fetches album art via the Deezer album search API.
+ * Fetches album art via the Deezer API.
  *
- * Queries `/search/album?q={artist} {album}` (no authentication required).
- * Takes the `cover_xl` (1000×1000) URL from the first result and downloads it.
- * Falls back to `cover_big` then `cover` if the xl URL is absent.
+ * Strategy (stops at first hit):
+ *  1. If `album` is provided — album search: `GET /search/album?q={artist} {album}`
+ *  2. Track search fallback: `GET /search?q={artist} {title}` — works even for
+ *     singles where no album name is known; each track result carries album art.
  *
- * @param artist - Artist name
- * @param album  - Album title
+ * No authentication required.
+ *
+ * @param artist      - Artist name
+ * @param title       - Track title (used in track-search fallback)
+ * @param album       - Album title (optional; enables album search as first try)
  * @param rateLimiter - Optional DeezerRateLimiter to throttle concurrent calls
  * @returns AlbumArtResult or null on failure / no result
  */
 export async function fetchAlbumArtFromDeezer(
   artist: string,
-  album: string,
+  title: string,
+  album?: string | null,
   rateLimiter?: WaitableRateLimiter,
 ): Promise<AlbumArtResult | null> {
-  if (!artist || !album) return null;
+  if (!artist || !title) return null;
 
   try {
+    // ── Strategy 1: album search (only when album name is known) ──────────────
+    if (album) {
+      if (rateLimiter) await rateLimiter.waitForSlot();
+
+      const q = encodeQuery(`${artist} ${album}`);
+      const albumResponse = await axios.get<DeezerAlbumSearchResponse>(
+        `${DEEZER_API_URL}/search/album?q=${q}`,
+        { timeout: REQUEST_TIMEOUT_MS, validateStatus: (status) => status < 500 },
+      );
+
+      const albumResults = albumResponse.data?.data;
+      if (albumResults && albumResults.length > 0) {
+        const artUrl = bestDeezerCover(albumResults[0]);
+        if (artUrl) return fetchAlbumArtFromUrl(artUrl);
+      }
+    }
+
+    // ── Strategy 2: track search fallback (artist + title) ───────────────────
     if (rateLimiter) await rateLimiter.waitForSlot();
 
-    const q = encodeQuery(`${artist} ${album}`);
-    const searchResponse = await axios.get<DeezerAlbumSearchResponse>(
-      `${DEEZER_API_URL}/search/album?q=${q}`,
-      {
-        timeout: REQUEST_TIMEOUT_MS,
-        validateStatus: (status) => status < 500,
-      },
+    const q = encodeQuery(`${artist} ${title}`);
+    const trackResponse = await axios.get<DeezerTrackSearchResponse>(
+      `${DEEZER_API_URL}/search?q=${q}`,
+      { timeout: REQUEST_TIMEOUT_MS, validateStatus: (status) => status < 500 },
     );
 
-    const results = searchResponse.data?.data;
-    if (!results || results.length === 0) return null;
+    const trackResults = trackResponse.data?.data;
+    if (!trackResults || trackResults.length === 0) return null;
 
-    const artUrl =
-      results[0].cover_xl ?? results[0].cover_big ?? results[0].cover ?? null;
+    const trackAlbum = trackResults[0].album;
+    if (!trackAlbum) return null;
+
+    const artUrl = bestDeezerCover(trackAlbum);
     if (!artUrl) return null;
 
     return fetchAlbumArtFromUrl(artUrl);
