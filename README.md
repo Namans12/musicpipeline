@@ -65,4 +65,4 @@ npx start
 2. Spotify Web API - https://developer.spotify.com/dashboard
 **Create App** to get **Client ID & Client Secret**
 3. Genuis API - https://genius.com/developers
-**Create an API Client** to get **Client ID & Client Secret**
+**Create an API Client** to get **Client Access Token**
