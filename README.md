@@ -139,6 +139,15 @@ Then `npm install && npm run rebuild && npm run build`.
 - [`DEVELOPMENT-LOG.md`](DEVELOPMENT-LOG.md) — build history
 - [`Spotify.md`](Spotify.md) — Spotify integration notes
 
+## Branches
+
+| Branch | Date | Ahead | Contents |
+|---|---|---|---|
+| `master` *(default)* | 2026-02-21 | — | Current |
+| `updated_packages-broken` | 2026-02-21 | +1 | Dependency bump — `package.json`, `package-lock.json`, `DEVELOPMENT-LOG.md` |
+
+**The branch name says `broken` and should be believed.** It is a dependency update that did not work; the +3128/−3883 diff is almost entirely lockfile churn. Kept as a record of what to avoid rather than work to merge.
+
 ## Related Repositories
 
 | Repo | Relationship |
